@@ -2,6 +2,8 @@
 
 Semua perintah dijalankan di terminal Ubuntu WSL yang terhubung ke Docker Desktop.
 
+Referensi materi: [Bab 1 — Fondasi Teoretis dan Kerangka Kerja DevSecOps](https://github.com/ferryas-pens/devsecops/blob/main/bab-01.md).
+
 ## Tujuan Praktikum
 
 - Memastikan Docker CLI pada WSL dapat berkomunikasi dengan Docker Engine.

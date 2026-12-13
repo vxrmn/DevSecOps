@@ -2,6 +2,8 @@
 
 Semua perintah dijalankan di terminal Ubuntu WSL yang terhubung ke Docker Desktop.
 
+Referensi materi: [Bab 2 — Konsep Container dan Instalasi Docker](https://github.com/ferryas-pens/devsecops/blob/main/bab-02.md).
+
 ## Tujuan Praktikum
 
 - Menguji siklus hidup image dan container Docker.

@@ -175,6 +175,15 @@ def oauth_error(error):
     return jsonify(error="oidc_request_rejected"), 400
 ```
 
+## app/requirements.txt
+
+```text
+Flask==3.1.3
+Authlib==1.7.2
+gunicorn==26.1.0
+requests>=2.32.3
+```
+
 ## app/Dockerfile
 
 ```dockerfile

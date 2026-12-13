@@ -190,7 +190,7 @@ docker run --rm --tmpfs /data:rw,size=16m alpine:3.20 \
 
 Container baru tidak menemukan file sebelumnya. Data tmpfs tidak bertahan setelah container dihentikan.
 
-## Hasil
+## Ringkasan Uji Network dan Storage
 
 - Container pada network yang sama berkomunikasi menggunakan nama.
 - Data named volume tetap tersedia setelah container dihapus dan dapat diarsipkan.

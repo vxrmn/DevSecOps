@@ -12,6 +12,7 @@ Dokumentasi pembelajaran dan praktikum DevSecOps. Materi dan langkah kerja disus
 - [Bab 6 - Centralized Logging](bab-06.md)
 - [Bab 7 - Monitoring Resource](bab-07.md)
 - [Bab 8 - Docker Security](bab-08.md)
+- [Bab 9 - Identity and Access Management](bab-09.md)
 
 ## Lingkungan Praktikum
 
