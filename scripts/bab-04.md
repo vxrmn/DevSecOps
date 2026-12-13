@@ -1,6 +1,10 @@
 ﻿# Bab 4
 
+File ini mengumpulkan konfigurasi dan kode aplikasi praktikum Bab 4. Salin setiap blok ke path pada judulnya; file Markdown ini sendiri tidak dijalankan. Urutan penggunaan dan hasil uji ada di [panduan Bab 4](../bab-04.md).
+
 ## app/app.py
+
+API Flask mengembalikan informasi service dan nilai header `X-Forwarded-Proto`; endpoint `/health` digunakan oleh healthcheck Compose.
 
 ```python
 from flask import Flask, jsonify, request
@@ -25,6 +29,8 @@ def health():
 
 ## app/Dockerfile
 
+Dockerfile memasang dependency aplikasi dan menjalankan Gunicorn sebagai user non-root UID `10001`.
+
 ```dockerfile
 FROM python:3.12-slim
 
@@ -44,6 +50,8 @@ CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "app:app"]
 ```
 
 ## compose.yaml
+
+Compose menjalankan proxy Nginx, Apache, dan Flask dalam satu network. Hanya proxy yang memublikasikan port ke loopback host; healthcheck Flask menjadi prasyarat proxy.
 
 ```yaml
 services:
@@ -93,6 +101,8 @@ networks:
 ```
 
 ## nginx/conf/default.conf
+
+Konfigurasi ini mengalihkan HTTP ke HTTPS, memakai sertifikat lab dari mount read-only, dan merutekan request ke Apache atau Flask. Sertifikat self-signed hanya untuk pengujian lokal.
 
 ```nginx
 upstream apache_backend {

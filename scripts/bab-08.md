@@ -1,6 +1,10 @@
 ﻿# Bab 8
 
+File ini mengumpulkan aplikasi, Dockerfile, Compose, dan script hardening/registry Bab 8. Simpan setiap blok pada path di judulnya; file Markdown ini sendiri tidak dijalankan. Alur pengujian dan batasan lab ada di [panduan Bab 8](../bab-08.md).
+
 ## app/app.py
+
+Endpoint aplikasi melaporkan UID/GID dan apakah secret file dapat dibaca tanpa mengembalikan nilai secret; `/health` memberi status gagal jika secret belum siap.
 
 ```python
 import os
@@ -41,6 +45,8 @@ def health():
 ```
 
 ## app/Dockerfile
+
+Dockerfile memakai tahap builder dan runtime terpisah, memasang dependency ke virtual environment, lalu menjalankan Gunicorn sebagai UID/GID non-root.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -96,6 +102,8 @@ CMD ["gunicorn", "--bind=0.0.0.0:8080", "--workers=2", "--threads=2", "--worker-
 ```
 
 ## compose.yaml
+
+Compose menerapkan pembatasan runtime untuk aplikasi dan mendefinisikan secret, registry TLS/auth, serta service Trivy pada profile tools.
 
 ```yaml
 services:
@@ -194,6 +202,8 @@ networks:
 
 ## scripts/generate-registry-assets.sh
 
+Script membuat sertifikat self-signed untuk localhost dan file autentikasi bcrypt dari `.env`. Script berhenti jika aset sebelumnya sudah ada agar tidak menimpanya tanpa rotasi yang disengaja.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -261,6 +271,8 @@ echo "[INFO] Sertifikat berlaku 365 hari untuk localhost."
 ```
 
 ## scripts/push-registry.sh
+
+Script hanya melakukan push setelah gate scan berstatus `PASS` dan image ID cocok dengan image yang dipindai; kemudian melakukan pull ulang dan memeriksa identitas serta metadata registry.
 
 ```bash
 #!/usr/bin/env bash
@@ -338,6 +350,8 @@ echo "[PASS] Push, pull, identitas image, katalog, tag, dan digest telah diverif
 ```
 
 ## scripts/scan-image.sh
+
+Script menyimpan image ID dan arsip image, menjalankan pemindaian Trivy serta menghasilkan SBOM/laporan di `reports/`. Gate berstatus gagal jika temuan HIGH/CRITICAL yang dapat diperbaiki terdeteksi.
 
 ```bash
 #!/usr/bin/env bash
@@ -428,6 +442,8 @@ echo "[PASS] Laporan, SBOM, dan checksum berhasil dibuat."
 ```
 
 ## scripts/verify-hardening.sh
+
+Script menguji konfigurasi runtime aplikasi dan registry yang sedang berjalan, termasuk UID, filesystem, capability, secret, limit resource, health, autentikasi, dan TLS.
 
 ```bash
 #!/usr/bin/env bash

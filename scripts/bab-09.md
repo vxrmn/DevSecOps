@@ -1,6 +1,10 @@
 ﻿# Bab 09
 
+File ini mengumpulkan aplikasi Flask, konfigurasi Keycloak/Compose, dan script pengujian Bab 9. Simpan setiap blok pada path di judulnya; file Markdown ini sendiri tidak dijalankan. Urutan praktikum dan hasil yang didukung evidence ada di [panduan Bab 9](../bab-09.md).
+
 ## app/app.py
+
+Aplikasi ini memakai Keycloak melalui OIDC Authorization Code Flow dengan PKCE, menyimpan profil/role pada sesi lokal, dan menerapkan role `viewer` serta `admin` pada endpoint.
 
 ```python
 import os
@@ -177,6 +181,8 @@ def oauth_error(error):
 
 ## app/requirements.txt
 
+Daftar dependency Python untuk aplikasi OIDC Flask; versi yang dipin atau batas versi mengikuti isi file ini.
+
 ```text
 Flask==3.1.3
 Authlib==1.7.2
@@ -185,6 +191,8 @@ requests>=2.32.3
 ```
 
 ## app/Dockerfile
+
+Dockerfile membangun aplikasi pada image multi-stage dan menjalankannya sebagai user non-root, dengan healthcheck untuk endpoint aplikasi.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -224,6 +232,8 @@ CMD ["gunicorn", "--bind=0.0.0.0:5000", "--workers=2", "--threads=2", "--timeout
 ```
 
 ## compose.yaml
+
+Compose menjalankan PostgreSQL, Keycloak, dan aplikasi pada network lab; port host dibatasi ke loopback dan database memakai volume persisten.
 
 ```yaml
 name: devsecops-bab09
@@ -330,6 +340,8 @@ volumes:
 ```
 
 ## realm/devsecops-lab-realm.json
+
+File impor realm mendefinisikan client OIDC, role `viewer`/`admin`, dan user lab. Password serta client secret diambil dari placeholder environment saat realm diimpor.
 
 ```json
 {
@@ -445,6 +457,8 @@ volumes:
 
 ## scripts/collect-evidence.sh
 
+Script mengumpulkan status service, konfigurasi, log, readiness, metadata OIDC, health, dan checksum sumber ke `reports/`. Pemeriksaan secret-nya hanya mencari client secret tertentu, jadi periksa manual semua laporan sebelum dibagikan.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -492,6 +506,8 @@ echo "PASS: evidence tersimpan pada reports/. Tinjau ulang sebelum dibagikan."
 
 ## scripts/generate-env.sh
 
+Script membuat `.env` dengan nilai acak untuk database, Keycloak, client, sesi, dan user lab; script menolak menimpa file `.env` yang sudah ada.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -534,6 +550,8 @@ echo "PASS: .env dibuat. Simpan kredensial di password manager; jangan commit fi
 ```
 
 ## scripts/negative-tests.sh
+
+Jalankan saat stack aktif dan tidak ada sesi browser yang memengaruhi hasil. Script menguji akses tanpa sesi, redirect URI tidak sah, PKCE yang hilang, dan Direct Access Grant yang dinonaktifkan.
 
 ```bash
 #!/usr/bin/env bash
@@ -620,6 +638,8 @@ exit "$failures"
 ```
 
 ## scripts/validate-lab.sh
+
+Validasi statis ini memeriksa struktur realm, kebijakan client/role, sintaks aplikasi, dan beberapa pengaturan hardening; validasi Compose dijalankan bila `.env` tersedia.
 
 ```bash
 #!/usr/bin/env bash

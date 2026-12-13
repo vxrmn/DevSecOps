@@ -1,6 +1,10 @@
 ﻿# Bab 5
 
+File ini mengumpulkan konfigurasi database, pgAdmin, dan script backup/restore Bab 5. Salin setiap blok ke path pada judulnya; file Markdown ini sendiri tidak dijalankan. Alur pengujian ada di [panduan Bab 5](../bab-05.md).
+
 ## compose.yaml
+
+Compose menjalankan PostgreSQL dan pgAdmin pada network bersama serta menyimpan datanya di named volume. Port host hanya diikat ke loopback; credential diambil dari `.env`.
 
 ```yaml
 services:
@@ -55,6 +59,8 @@ networks:
 
 ## init/01-schema.sql
 
+Init script membuat tabel, constraint, indeks, dan dua record awal. PostgreSQL menjalankannya hanya ketika data directory pada volume masih kosong.
+
 ```sql
 CREATE TABLE IF NOT EXISTS students (
     id BIGSERIAL PRIMARY KEY,
@@ -75,6 +81,8 @@ CREATE INDEX IF NOT EXISTS idx_students_name
 
 ## pgadmin/servers.json
 
+File ini mendaftarkan PostgreSQL sebagai server tersimpan di pgAdmin. Host memakai nama service Compose `postgres-db`.
+
 ```json
 {
   "Servers": {
@@ -92,6 +100,8 @@ CREATE INDEX IF NOT EXISTS idx_students_name
 ```
 
 ## scripts/backup.sh
+
+Jalankan setelah `.env` tersedia dan service PostgreSQL aktif. Script membuat custom-format dump dengan timestamp UTC serta checksum SHA-256 di `backup/`.
 
 ```bash
 #!/usr/bin/env bash
@@ -131,6 +141,8 @@ echo "[PASS] Checksum: $checksum_file"
 ```
 
 ## scripts/restore-test.sh
+
+Jalankan dengan path dump sebagai argumen untuk memulihkan data ke database uji `${POSTGRES_DB}_restore_test`, bukan database sumber. Perhatian: setiap pemanggilan menghapus database uji bernama itu sebelum membuatnya kembali.
 
 ```bash
 #!/usr/bin/env bash

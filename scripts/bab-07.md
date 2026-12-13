@@ -1,6 +1,10 @@
 ﻿# Bab 7
 
+File ini mengumpulkan Compose, konfigurasi Prometheus/Grafana, dashboard, rules, dan script verifikasi Bab 7. Simpan setiap blok pada path di judulnya; file Markdown ini sendiri tidak dijalankan. Alur serta keterbatasan hasil ada di [panduan Bab 7](../bab-07.md).
+
 ## compose.yaml
+
+Compose menjalankan Prometheus, Grafana, Node Exporter, cAdvisor, dan load generator opsional. cAdvisor memakai `privileged: true`, sehingga konfigurasi ini ditujukan untuk lab terisolasi.
 
 ```yaml
 services:
@@ -101,6 +105,8 @@ networks:
 ```
 
 ## grafana/dashboards/bab-7-overview.json
+
+Dashboard ini menyusun panel target aktif dan metrik host/container menggunakan Prometheus sebagai data source; panel container dapat kosong bila metric yang dibutuhkan tidak tersedia.
 
 ```json
 {
@@ -357,6 +363,8 @@ networks:
 
 ## grafana/provisioning/dashboards/provider.yml
 
+Provider ini mengarahkan Grafana ke direktori dashboard JSON agar dashboard dimuat otomatis saat service mulai.
+
 ```yaml
 apiVersion: 1
 
@@ -374,6 +382,8 @@ providers:
 ```
 
 ## grafana/provisioning/datasources/datasources.yml
+
+Provisioning ini mendaftarkan Prometheus sebagai data source dan menyediakan integrasi PostgreSQL Bab 6 yang opsional.
 
 ```yaml
 apiVersion: 1
@@ -414,6 +424,8 @@ datasources:
 
 ## prometheus/prometheus.yml
 
+Konfigurasi ini menetapkan interval scrape/evaluasi, file rule, dan target Prometheus, Node Exporter, serta cAdvisor.
+
 ```yaml
 global:
   scrape_interval: 15s
@@ -445,6 +457,8 @@ scrape_configs:
 ```
 
 ## prometheus/rules/alert-rules.yml
+
+Alert rules mendeteksi target yang turun dan kondisi resource/evaluasi tertentu setelah ambang serta durasi yang ditetapkan pada rule.
 
 ```yaml
 groups:
@@ -504,6 +518,8 @@ groups:
 
 ## prometheus/rules/recording-rules.yml
 
+Recording rules menyimpan hasil ekspresi PromQL turunan untuk dipakai kembali oleh dashboard dan query.
+
 ```yaml
 groups:
   - name: bab7-resource-recording
@@ -548,6 +564,8 @@ groups:
 
 ## prometheus/tests/rules.test.yml
 
+Fixture ini memberi data simulasi perubahan status Node Exporter untuk menguji alert `TargetDown` dengan `promtool`; tes tidak memeriksa konektivitas runtime.
+
 ```yaml
 rule_files:
   - /etc/prometheus/rules/alert-rules.yml
@@ -575,6 +593,8 @@ tests:
 ```
 
 ## scripts/connect-bab6.sh
+
+Script opsional menghubungkan container PostgreSQL Bab 6 ke network monitoring, menyiapkan role baca untuk Grafana, dan me-restart Grafana. Jalankan hanya setelah kedua stack aktif; script mengubah network dan privilege database.
 
 ```bash
 #!/usr/bin/env bash
@@ -675,6 +695,8 @@ echo "[PASS] PostgreSQL Bab 6 terhubung dengan role read-only."
 ```
 
 ## scripts/verify-stack.sh
+
+Script menunggu Prometheus/Grafana siap, memeriksa target, menjalankan query PromQL dasar, lalu memeriksa konfigurasi dan rules dengan `promtool`. Target yang kurang atau query gagal membuat script berakhir dengan status gagal.
 
 ```bash
 #!/usr/bin/env bash

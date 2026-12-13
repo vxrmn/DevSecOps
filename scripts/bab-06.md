@@ -1,6 +1,10 @@
 ﻿# Bab 6
 
+File ini mengumpulkan konfigurasi, aplikasi, query, dan script untuk dua latihan log Bab 6. Simpan setiap blok pada path di judulnya; file Markdown ini sendiri tidak dijalankan. Alur serta hasil praktikum dijelaskan di [panduan Bab 6](../bab-06.md).
+
 ## compose.yaml
+
+Stack pertama menerima log container melalui Fluent Bit dan menyimpannya ke PostgreSQL; tiga generator menghasilkan log contoh. Port yang dipublikasikan hanya diikat ke loopback host.
 
 ```yaml
 services:
@@ -122,6 +126,8 @@ networks:
 
 ## fluent-bit/fluent-bit.conf
 
+Konfigurasi Fluent Bit menerima log Docker, menyimpannya ke PostgreSQL, dan juga mengeluarkan salinan JSON ke stdout.
+
 ```nginx
 [SERVICE]
     Flush                     1
@@ -160,6 +166,8 @@ networks:
 ```
 
 ## init/01-init-logging.sh
+
+Init script membuat role penulis Fluent Bit, tabel dan indeks log, view log terbaru, serta privilege minimum yang diperlukan. PostgreSQL menjalankannya saat volume data pertama kali diinisialisasi.
 
 ```bash
 #!/usr/bin/env bash
@@ -236,6 +244,8 @@ SQL
 ```
 
 ## pmb-devsecops-lab/app/auth_service.py
+
+Service internal ini memvalidasi login lab, menerbitkan `request_id`, dan mencatat event tanpa menaruh password mentah di log.
 
 ```python
 """Internal authentication service for the PMB laboratory."""
@@ -316,6 +326,8 @@ def payload_too_large(_error):
 ```
 
 ## pmb-devsecops-lab/app/common.py
+
+Modul bersama menyediakan validasi environment, request ID, redaksi field sensitif, format event JSON, koneksi database, dan retry saat database belum siap.
 
 ```python
 """Shared utilities for the PMB DevSecOps laboratory."""
@@ -422,6 +434,8 @@ def wait_for_database(max_attempts: int = 30, delay_seconds: float = 2.0) -> Non
 
 ## pmb-devsecops-lab/app/Dockerfile
 
+Dockerfile membangun image untuk service PMB dan menjalankan aplikasi sebagai UID/GID non-root `10001`. Service yang memakai image ini menentukan modul dan port pada konfigurasi Compose.
+
 ```dockerfile
 FROM python:3.12-slim
 
@@ -447,6 +461,8 @@ CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "2", "
 ```
 
 ## pmb-devsecops-lab/app/registration_api.py
+
+Aplikasi Flask menyediakan login, pendaftaran, status, dan endpoint API; formulir POST dilindungi CSRF dan event request dikirim ke stdout untuk dikumpulkan.
 
 ```python
 """Web interface and registration API for the PMB laboratory."""
@@ -721,6 +737,8 @@ def unexpected_error(error):
 
 ## pmb-devsecops-lab/app/tests/test_common.py
 
+Unit test ini memeriksa normalisasi request ID dan memastikan field sensitif, termasuk yang bersarang, disamarkan saat event dicatat.
+
 ```python
 import io
 import json
@@ -767,6 +785,8 @@ if __name__ == "__main__":
 ```
 
 ## pmb-devsecops-lab/app/worker.py
+
+Worker mengambil pendaftaran berstatus `SUBMITTED` dari database dan mengubah hasilnya sesuai mode lab: normal menjadi `VERIFIED`, sedangkan mode timeout menghasilkan percobaan ulang dan `FAILED`.
 
 ```python
 """Background verification worker with controllable laboratory failures."""
@@ -917,6 +937,8 @@ if __name__ == "__main__":
 ```
 
 ## pmb-devsecops-lab/compose.yaml
+
+Compose memisahkan database aplikasi dan database log, lalu menghubungkan keduanya ke service Fluent Bit, autentikasi, API pendaftaran, dan worker. Credential harus disediakan melalui `.env` lokal.
 
 ```yaml
 name: pmb-lab
@@ -1110,6 +1132,8 @@ networks:
 
 ## pmb-devsecops-lab/fluent-bit/fluent-bit.conf
 
+Konfigurasi Fluent Bit untuk lab PMB meneruskan log service bertag `pmb.*` ke database log dan stdout, dengan buffer filesystem untuk membantu penanganan gangguan sementara.
+
 ```nginx
 [SERVICE]
     Flush                     1
@@ -1148,6 +1172,8 @@ networks:
 ```
 
 ## pmb-devsecops-lab/init-app/01-init-app.sh
+
+Init script membuat role aplikasi, tabel pendaftaran dan kontrol insiden, indeks, serta privilege untuk akun aplikasi. Jalankan pada inisialisasi awal volume database aplikasi.
 
 ```bash
 #!/usr/bin/env sh
@@ -1218,6 +1244,8 @@ SQL
 
 ## pmb-devsecops-lab/init-log/01-init-log.sh
 
+Init script membuat role Fluent Bit, schema dan tabel log, indeks, view ringkasan, serta privilege penulis/pembaca pada database log.
+
 ```bash
 #!/usr/bin/env sh
 set -eu
@@ -1279,6 +1307,8 @@ SQL
 
 ## pmb-devsecops-lab/Makefile
 
+Target Makefile menjadi pintasan untuk setup, validasi, menjalankan dan menghentikan stack, menjalankan skenario normal/insiden, serta mengumpulkan evidence. Perhatikan bahwa target `clean` menghapus volume.
+
 ```makefile
 .PHONY: setup validate build up down clean logs normal incident recover verify test evidence
 
@@ -1323,6 +1353,8 @@ evidence:
 ```
 
 ## pmb-devsecops-lab/queries/incident-analysis.sql
+
+Query ini merangkum log per service, menyusun kronologi event berdasarkan `request_id`, meninjau event per severity, serta mencari pola yang mungkin sensitif. Ganti placeholder request ID sebelum analisis transaksi tertentu; perintah DELETE retensi tetap dikomentari.
 
 ```sql
 \pset pager off
@@ -1412,6 +1444,8 @@ WHERE time < CURRENT_TIMESTAMP - INTERVAL '7 days';
 
 ## pmb-devsecops-lab/scripts/collect-evidence.sh
 
+Script ini menyimpan status service, metrics Fluent Bit, status pendaftaran, hasil query insiden, dan checksum konfigurasi ke `reports/`. Review laporan sebelum dibagikan dan jangan sertakan `.env`.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -1443,6 +1477,8 @@ echo "[PASS] Evidence dibuat di direktori reports/. File .env tidak disertakan."
 
 ## pmb-devsecops-lab/scripts/demo-incident.sh
 
+Script menjalankan skenario terkontrol `timeout`, mengirim satu pendaftaran sintetis, lalu menampilkan statusnya. Hasil yang diharapkan adalah `FAILED` dengan kode `VERIFY-TIMEOUT`.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -1471,6 +1507,8 @@ echo "[PASS] Demo insiden selesai. Status yang diharapkan: FAILED / VERIFY-TIMEO
 
 ## pmb-devsecops-lab/scripts/demo-normal.sh
 
+Script mengatur mode normal, mengirim pendaftaran sintetis, dan menampilkan status hasil pemrosesan. Hasil yang diharapkan adalah `VERIFIED`.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -1497,6 +1535,8 @@ echo "[PASS] Demo normal selesai. Status yang diharapkan: VERIFIED."
 ```
 
 ## pmb-devsecops-lab/scripts/lib.sh
+
+Fungsi bersama ini memuat `.env`, menunggu endpoint HTTP, mengambil token CSRF, dan mengirim pendaftaran sintetis sambil membersihkan file sementara.
 
 ```bash
 #!/usr/bin/env bash
@@ -1577,6 +1617,8 @@ submit_application() {
 
 ## pmb-devsecops-lab/scripts/set-incident.sh
 
+Script hanya menerima mode `none` atau `timeout`, lalu memperbarui `lab_control.incident_mode` pada database aplikasi. Perubahan ini memengaruhi hasil pemrosesan pendaftaran berikutnya.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -1606,6 +1648,8 @@ echo "[PASS] Mode insiden: $mode"
 ```
 
 ## pmb-devsecops-lab/scripts/setup.sh
+
+Script menyalin `.env.example` hanya jika `.env` belum ada, mengganti placeholder credential dengan nilai acak, dan memberi izin eksekusi pada script lab.
 
 ```bash
 #!/usr/bin/env bash
@@ -1643,6 +1687,8 @@ echo "[INFO] Berikutnya: make validate && make up"
 ```
 
 ## pmb-devsecops-lab/scripts/validate.sh
+
+Validasi ini memeriksa sintaks shell dan Python, struktur service Compose, unit test, serta konfigurasi Compose bila Docker tersedia. Script tidak memulai stack.
 
 ```bash
 #!/usr/bin/env bash
@@ -1686,6 +1732,8 @@ echo "[PASS] Validasi statis selesai."
 ```
 
 ## pmb-devsecops-lab/scripts/verify.sh
+
+Script memeriksa health Fluent Bit dan portal, menghitung transaksi serta record log, lalu mencari pola secret pada payload log. Jalankan setelah skenario transaksi dan log dibuat.
 
 ```bash
 #!/usr/bin/env bash
@@ -1731,6 +1779,8 @@ echo "[PASS] Service sehat, transaksi tersedia, log tersimpan, dan pemeriksaan s
 ```
 
 ## queries/analysis.sql
+
+Query untuk stack generator pertama ini merangkum jumlah, tag, metadata, severity, dan laju ingest log. Bagian retensi hanya contoh yang dikomentari; tinjau data sebelum mengaktifkan penghapusan.
 
 ```sql
 \pset pager off
@@ -1787,6 +1837,8 @@ LIMIT 10;
 
 ## scripts/generate-logs.sh
 
+Script menyalakan PostgreSQL dan Fluent Bit, menunggu health endpoint, lalu membuat ulang tiga generator log. Menjalankannya kembali menghasilkan batch log baru.
+
 ```bash
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -1822,6 +1874,8 @@ echo "[INFO] Pantau dengan: docker compose ps"
 ```
 
 ## scripts/test-buffering.sh
+
+Uji ini mencatat jumlah record, menghentikan PostgreSQL selama generator mengirim log, lalu menyalakan database kembali dan menunggu jumlah record bertambah. Jalankan hanya pada lab karena script sengaja menghentikan service database.
 
 ```bash
 #!/usr/bin/env bash

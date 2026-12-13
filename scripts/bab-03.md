@@ -1,6 +1,10 @@
 ﻿# Bab 3
 
+File ini mengumpulkan isi file praktikum Bab 3. Salin setiap blok ke path pada judulnya; file Markdown ini sendiri tidak dijalankan. Uraian alur dan hasil pengujian ada di [panduan Bab 3](../bab-03.md).
+
 ## app/app.py
+
+Endpoint Flask `/` memeriksa koneksi PostgreSQL dan `/health` menjalankan pemeriksaan database sederhana. Aplikasi membaca kredensial dari environment yang ditetapkan Compose.
 
 ```python
 import os
@@ -57,6 +61,8 @@ def health():
 
 ## app/Dockerfile
 
+Dockerfile memasang dependency dan menjalankan Gunicorn sebagai user non-root `appuser`. Compose membangun service `app` dengan build context `./app`.
+
 ```dockerfile
 FROM python:3.12-slim
 
@@ -76,6 +82,8 @@ CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "app:app"]
 ```
 
 ## compose.yaml
+
+Compose memisahkan jalur `frontend` dan `backend`; Nginx memublikasikan port loopback, sedangkan database tidak dipublikasikan. Ganti kredensial contoh sebelum penggunaan selain lab lokal.
 
 ```yaml
 services:
@@ -134,6 +142,8 @@ networks:
 ```
 
 ## nginx.conf
+
+Konfigurasi ini meneruskan request dinamis ke Flask dan menyajikan `/static.html` dari bind mount Nginx. File dipasang read-only oleh service `web`.
 
 ```nginx
 upstream flask_backend {
