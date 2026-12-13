@@ -6,6 +6,11 @@ Referensi materi: [Bab 7 — Monitoring Resource dengan Prometheus, cAdvisor, No
 
 File lengkap Compose, Prometheus, rules, Grafana provisioning/dashboard, dan script tersedia di [kumpulan kode Bab 7](scripts/bab-07.md). Halaman ini berisi urutan praktikum, perintah uji, dan hasil pengamatan.
 
+## Tujuan Praktikum
+
+- Mengumpulkan dan menampilkan metrics host serta container dengan Prometheus dan Grafana.
+- Menguji recording rules, alert `TargetDown`, dan batasan metrics pada Docker Desktop/WSL 2.
+
 ```
 Node Exporter --(metrics host)----+
                                   v
@@ -231,7 +236,7 @@ sleep 30
 ./scripts/verify-stack.sh
 ```
 
-![Halaman login Grafana](images/bab-07/30-grafana-login.png)
+![Halaman login Grafana](images/bab-07/30-grafana-login.png.png)
 
 ![Halaman awal Grafana](images/bab-07/31-grafana-home.png)
 
@@ -458,3 +463,7 @@ Setelah pengujian, lepaskan container PostgreSQL Bab 6 dari network monitoring B
 - cAdvisor menggunakan mode privileged pada konfigurasi lab, sehingga tidak sebaiknya dipakai tanpa pertimbangan keamanan.
 - Pada Docker Desktop/WSL 2, metrics host dan container terutama menggambarkan lingkungan VM Linux Docker, bukan seluruh Windows.
 - Status target `UP` hanya membuktikan scrape berhasil, bukan kesehatan fungsi bisnis.
+
+## Analisis
+
+Query `up` dan hasil alert `TargetDown` menunjukkan bahwa Prometheus dapat memantau status target dan mengevaluasi rule saat Node Exporter dihentikan. Namun, hasil awal script verifikasi gagal menemukan tiga target, sementara metrics CPU dan memori container kosong pada pemeriksaan yang terekam. Karena itu bukti mendukung pengujian host dan alert, tetapi belum mendukung klaim bahwa seluruh verifikasi stack serta visualisasi metrics container berhasil. Simpan hasil verifikasi ulang dan investigasi metrics kosong sebelum membuat kesimpulan yang lebih luas.

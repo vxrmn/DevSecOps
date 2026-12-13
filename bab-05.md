@@ -6,6 +6,11 @@ Referensi materi: [Bab 5 — Database Service di Docker: PostgreSQL](https://git
 
 Compose, SQL inisialisasi, konfigurasi pgAdmin, dan script backup/restore lengkap tersedia di [kumpulan kode Bab 5](scripts/bab-05.md). Halaman ini berisi alur praktikum dan perintah verifikasinya.
 
+## Tujuan Praktikum
+
+- Menyiapkan PostgreSQL dan pgAdmin pada layanan Compose yang saling terhubung.
+- Menguji persistensi data, pembuatan backup, checksum, dan pemulihan ke database uji.
+
 ## 1. Siapkan direktori
 
 ![Direktori praktikum](images/bab-05/01-direktori.png)
@@ -274,3 +279,7 @@ docker compose down
 - Backup custom format memiliki checksum valid.
 - Restore berhasil diuji pada database terpisah.
 - `docker compose down -v` menghapus seluruh data pada volume proyek.
+
+## Analisis
+
+Tiga record yang terlihat pada database hasil restore sesuai dengan data yang diuji, sehingga bukti mencakup pemulihan isi database, bukan hanya keberhasilan membuat file dump. Checksum memeriksa integritas file dump, tetapi tidak sendirian membuktikan backup dapat dipulihkan. Init script PostgreSQL hanya dijalankan saat data directory masih kosong; pengujian ulang dengan volume lama perlu mempertimbangkan kondisi tersebut.

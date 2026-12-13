@@ -6,6 +6,12 @@ Referensi materi: [Bab 6 — Centralized Logging dengan Fluent Bit dan PostgreSQ
 
 Konfigurasi dan script lengkap untuk pipeline Fluent Bit serta lab tambahan PMB tersedia di [kumpulan kode Bab 6](scripts/bab-06.md). Halaman ini menjelaskan alur, cara menjalankan, dan hasil praktikum; gunakan kumpulan kode untuk menyalin file utuh.
 
+## Tujuan Praktikum
+
+- Mengirim log container melalui Fluent Bit dan menyimpannya sebagai record JSONB di PostgreSQL.
+- Menganalisis log dengan SQL serta menampilkannya melalui Grafana.
+- Menguji, dengan kondisi database yang benar-benar berhenti, apakah buffer menahan log hingga database pulih.
+
 ```
 generator-auth / generator-api / generator-worker
         | (logging driver fluentd, 127.0.0.1:24224)
@@ -566,9 +572,13 @@ Evidence dibuat di direktori `reports/`, dan file `.env` tidak disertakan.
 - Fluent Bit menerima log dari tiga generator melalui Docker logging driver `fluentd`, dengan tag per container.
 - Log tersimpan di PostgreSQL pada `logs.fluentbit` dengan kolom `tag`, `time`, dan `data` (JSONB); total 60 event dari 3 sumber.
 - Query analisis menghitung total event, distribusi per tag, severity `ERROR`, dan laju ingest per menit.
-- Buffer filesystem, checksum, dan `fluentd-async` disiapkan untuk ketahanan saat database tidak tersedia; uji buffering menaikkan jumlah record dari 60 menjadi 120.
+- Buffer filesystem, checksum, dan `fluentd-async` dikonfigurasi untuk membantu ketahanan saat database tidak tersedia. Kenaikan jumlah record dari 60 menjadi 120 pada screenshot lama belum membuktikan buffering karena generator dapat menyalakan kembali dependensinya.
 - Grafana terhubung ke PostgreSQL dan menampilkan log dalam panel tabel.
 - Lab PMB berjalan dengan enam service; demo normal menghasilkan `VERIFIED`, demo insiden menghasilkan `FAILED` dengan kode `VERIFY-TIMEOUT`, dan evidence terkumpul di `reports/`.
+
+## Analisis
+
+Metrics Fluent Bit dan query SQL menunjukkan 60 event diterima serta ditemukan di PostgreSQL, dengan 20 event per tag. Ini mendukung keberhasilan pipeline pada kondisi database tersedia. Bukti buffering belum konklusif: screenshot script uji yang tersimpan menjalankan `docker compose up` tanpa `--no-deps`, sehingga Compose dapat menyalakan dependensi PostgreSQL saat generator dibuat ulang. Jalankan ulang script versi kumpulan kode yang memakai `--no-deps` dan simpan evidence baru sebelum menyimpulkan bahwa buffer berhasil menahan serta mengirim ulang log.
 
 ## Catatan keamanan
 

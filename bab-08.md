@@ -6,6 +6,11 @@ Referensi materi: [Bab 8 — Docker Security: Hardening, Secrets, Trivy, dan Pri
 
 File lengkap aplikasi, Dockerfile, Compose, dan script registry/Trivy tersedia di [kumpulan kode Bab 8](scripts/bab-08.md). Halaman ini berfokus pada urutan praktikum, perintah yang dijalankan, dan hasilnya.
 
+## Tujuan Praktikum
+
+- Membangun aplikasi container dengan pembatasan hak akses dan secret saat runtime.
+- Memeriksa konfigurasi hardening, memindai image, dan menguji alur push/pull pada registry lokal.
+
 > Gunakan credential acak untuk lab. Jangan gunakan ulang nilai dari screenshot atau contoh di bawah pada lingkungan nyata. File `.env`, secret aktif, private key, dan hash autentikasi registry tidak boleh dibagikan atau dimasukkan ke Git.
 
 ## 1. Siapkan direktori
@@ -321,3 +326,7 @@ PASS menunjukkan nilai secret aktif tidak ditemukan pada history image dan direk
 - Registry hanya menerima push setelah gate lulus dan identitas image diverifikasi.
 - Sertifikat self-signed dan credential yang digunakan hanya untuk lab lokal, bukan produksi.
 - Temuan scanner tetap perlu ditriase; base image harus diperbarui dan dipindai berkala.
+
+## Analisis
+
+Screenshot verifikasi mencatat 13 pemeriksaan hardening lulus, sedangkan screenshot Trivy menunjukkan gate berstatus `PASS` dan checksum laporan valid. Push/pull registry juga diverifikasi melalui tag dan digest. Hasil ini membuktikan pemeriksaan yang dikonfigurasi berhasil pada image dan lingkungan lab tersebut, bukan bahwa image bebas dari seluruh kerentanan atau siap dipakai di produksi. Penilaian keamanan tetap bergantung pada cakupan aturan scan, versi database kerentanan, konfigurasi, dan tindak lanjut atas temuan.

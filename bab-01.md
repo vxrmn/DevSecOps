@@ -2,6 +2,11 @@
 
 Semua perintah dijalankan di terminal Ubuntu WSL yang terhubung ke Docker Desktop.
 
+## Tujuan Praktikum
+
+- Memastikan Docker CLI pada WSL dapat berkomunikasi dengan Docker Engine.
+- Mencatat versi alat dan opsi keamanan runtime sebagai baseline lingkungan.
+
 ## 1. Verifikasi Docker
 
 ![Versi Docker](images/bab-01/docker-version.png)
@@ -93,3 +98,7 @@ Pastikan versi Docker, Compose, Git, OpenSSL, curl, serta `SecurityOptions` terc
 - Docker Compose tersedia.
 - Versi alat dan opsi keamanan tercatat di `baseline.txt`.
 - Direktori praktikum tersedia untuk artefak Bab 1.
+
+## Analisis
+
+Baseline membantu mengidentifikasi lingkungan tempat praktikum dijalankan dan membandingkannya jika versi alat berubah. Output `SecurityOptions` hanya menunjukkan mekanisme runtime yang dilaporkan Docker, seperti `seccomp` dan `cgroups`; output tersebut bukan hasil audit keamanan container maupun bukti bahwa konfigurasi aplikasi sudah aman.

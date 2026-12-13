@@ -6,6 +6,11 @@ Referensi materi: [Bab 4 — Web Service Container: Apache, Nginx, Reverse Proxy
 
 File lengkap Compose, konfigurasi Nginx, aplikasi Flask, dan Dockerfile tersedia di [kumpulan kode Bab 4](scripts/bab-04.md). Halaman ini berisi urutan praktikum serta perintah untuk menjalankan dan menguji stack.
 
+## Tujuan Praktikum
+
+- Mengonfigurasi Nginx sebagai reverse proxy untuk Apache dan Flask.
+- Menguji pengalihan HTTP ke HTTPS, endpoint backend, dan negosiasi TLS.
+
 ## 1. Siapkan direktori kerja
 
 ![Direktori Bab 4](images/bab-04/01-direktori.png)
@@ -239,3 +244,7 @@ Container dan network Compose dihapus. File konfigurasi, sertifikat, dan log lok
 - TLS 1.3 berhasil digunakan dengan sertifikat self-signed.
 - Hanya Nginx yang memiliki published port.
 - Access log Nginx mencatat request praktikum.
+
+## Analisis
+
+Hasil redirect, respons dari Apache dan Flask, serta handshake TLS 1.3 menunjukkan fungsi proxy dan transport terenkripsi berjalan pada konfigurasi lab. Namun, sertifikat yang digunakan self-signed dan verifikasi OpenSSL melaporkan sertifikat tidak dipercaya; penggunaan `curl -k` melewati pemeriksaan sertifikat untuk keperluan uji, bukan membuktikan validasi identitas server. Karena itu hasil ini tidak cukup untuk menyatakan konfigurasi sertifikat siap produksi.

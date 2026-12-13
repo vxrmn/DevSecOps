@@ -2,6 +2,11 @@
 
 Semua perintah dijalankan di terminal Ubuntu WSL yang terhubung ke Docker Desktop.
 
+## Tujuan Praktikum
+
+- Menguji siklus hidup image dan container Docker.
+- Membangun image web sederhana dan menguji akses melalui port host lokal.
+
 ## 1. Uji instalasi Docker
 
 ![Menjalankan hello-world](images/bab-02/01-hello-world.png)
@@ -182,6 +187,10 @@ Respons diharapkan memuat `Docker Lab PENS` dan `Container berhasil berjalan.` P
 - Container Ubuntu berjalan secara interaktif.
 - Image `pens-web:1.0` berhasil dibangun.
 - Halaman custom dapat diakses melalui `http://localhost:9090`.
+
+## Analisis
+
+Respons `hello-world`, Nginx, dan aplikasi custom menunjukkan bahwa Docker dapat menjalankan image serta meneruskan koneksi dari port host ke port container. Penghapusan container tidak otomatis menghapus image; keduanya merupakan objek yang berbeda. Binding ke `127.0.0.1` membatasi akses port pada komputer lokal, tetapi bukan pengganti autentikasi atau pengamanan aplikasi.
 
 ## Pembersihan opsional
 

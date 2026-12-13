@@ -6,6 +6,12 @@ Referensi materi: [Bab 3 — Docker Network, Volume, Bind Mount, tmpfs, dan Comp
 
 File konfigurasi lengkap untuk Compose, Flask, Dockerfile, dan Nginx tersedia di [kumpulan kode Bab 3](scripts/bab-03.md). Halaman ini berfokus pada urutan praktikum dan perintah yang dijalankan.
 
+## Tujuan Praktikum
+
+- Menguji komunikasi antarcontainer melalui user-defined network.
+- Membandingkan persistensi data pada named volume, bind mount, dan tmpfs.
+- Menjalankan aplikasi berlapis dengan Compose dan memeriksa koneksi serta endpoint-nya.
+
 ## 1. Siapkan direktori praktikum
 
 ![Direktori app dan html](images/bab-03/01-direktori.png)
@@ -376,3 +382,7 @@ Perintah ini menghapus container, network Compose, dan named volume `pg-data`. *
 - Health endpoint dan halaman statis berhasil diuji.
 - Network memisahkan jalur frontend dan backend.
 - `docker compose down -v` menghapus volume database proyek.
+
+## Analisis
+
+Hasil pengujian memperlihatkan perbedaan siklus hidup penyimpanan: data named volume tetap ada setelah container penulis dihapus, bind mount mencerminkan perubahan file host, sedangkan tmpfs tidak bertahan setelah container dihapus. Pada stack Compose, respons endpoint dan koneksi database menjadi bukti bahwa jalur Nginx–Flask–PostgreSQL berfungsi pada saat pengujian. Perintah `docker compose down -v` menghapus volume dan karena itu tidak sesuai bila data harus dipertahankan.
