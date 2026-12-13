@@ -2,6 +2,10 @@
 
 Praktikum dijalankan di Ubuntu dari `~/docker-lab/bab-6`. Alur yang dibangun: tiga container generator mengirim log melalui Docker logging driver `fluentd` ke Fluent Bit, lalu Fluent Bit menyimpannya ke PostgreSQL. Log dianalisis dengan SQL dan divisualisasikan di Grafana.
 
+Referensi materi: [Bab 6 — Centralized Logging dengan Fluent Bit dan PostgreSQL](https://github.com/ferryas-pens/devsecops/blob/main/bab-06.md).
+
+Konfigurasi dan script lengkap untuk pipeline Fluent Bit serta lab tambahan PMB tersedia di [kumpulan kode Bab 6](scripts/bab-06.md). Halaman ini menjelaskan alur, cara menjalankan, dan hasil praktikum; gunakan kumpulan kode untuk menyalin file utuh.
+
 ```
 generator-auth / generator-api / generator-worker
         | (logging driver fluentd, 127.0.0.1:24224)
@@ -75,85 +79,7 @@ Dengan aturan ini password lab, file log hasil praktikum, dan direktori laporan 
 
 ![compose.yaml bagian generator-worker, volume, dan network](images/bab-06/08-compose-4.png)
 
-```yaml
-services:
-  postgres-db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      FLUENTBIT_DB_USER: ${FLUENTBIT_DB_USER}
-      FLUENTBIT_DB_PASSWORD: ${FLUENTBIT_DB_PASSWORD}
-    volumes:
-      - pg-data:/var/lib/postgresql/data
-      - ./init:/docker-entrypoint-initdb.d:ro
-    networks:
-      - logging-net
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"
-      interval: 5s
-      timeout: 5s
-      retries: 12
-      start_period: 10s
-    restart: unless-stopped
-
-  fluent-bit:
-    image: fluent/fluent-bit:4.2.8
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      FLUENTBIT_DB_USER: ${FLUENTBIT_DB_USER}
-      FLUENTBIT_DB_PASSWORD: ${FLUENTBIT_DB_PASSWORD}
-    volumes:
-      - ./fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
-      - flb-storage:/var/log/flb-storage
-    ports:
-      - "127.0.0.1:24224:24224"
-      - "127.0.0.1:2020:2020"
-    networks:
-      - logging-net
-    depends_on:
-      postgres-db:
-        condition: service_healthy
-    security_opt:
-      - no-new-privileges:true
-    restart: unless-stopped
-
-  generator-auth:
-    image: alpine:3.20
-    command:
-      - /bin/sh
-      - -c
-      - |
-        i=1
-        while [ "$$i" -le 20 ]; do
-          printf '{"service":"auth","severity":"INFO","event":"login_test","sequence":%s}\n' "$$i"
-          i=$$((i + 1))
-          sleep 1
-        done
-    logging:
-      driver: fluentd
-      options:
-        fluentd-address: "127.0.0.1:24224"
-        fluentd-async: "true"
-        tag: "docker.{{.Name}}"
-    depends_on:
-      - fluent-bit
-
-  # generator-api: severity WARN, event latency_test, duration_ms = i * 10
-  # generator-worker: severity ERROR, event retry_test, attempt = i
-  # Keduanya memakai blok command, logging, dan depends_on yang sama dengan generator-auth.
-
-volumes:
-  pg-data:
-  flb-storage:
-
-networks:
-  logging-net:
-    driver: bridge
-```
+Gunakan `compose.yaml` lengkap dari kumpulan kode Bab 6. File tersebut mendefinisikan PostgreSQL, Fluent Bit, tiga generator log, named volume, dan network bridge.
 
 Penjelasan bagian penting:
 
@@ -179,81 +105,7 @@ Penjelasan bagian penting:
 
 ![Skrip init bagian grant](images/bab-06/11-init-3.png)
 
-Simpan sebagai `init/01-init-logging.sh`:
-
-```bash
-#!/usr/bin/env bash
-set -Eeuo pipefail
-
-: "${POSTGRES_USER:?POSTGRES_USER belum diatur}"
-: "${POSTGRES_DB:?POSTGRES_DB belum diatur}"
-: "${FLUENTBIT_DB_USER:?FLUENTBIT_DB_USER belum diatur}"
-: "${FLUENTBIT_DB_PASSWORD:?FLUENTBIT_DB_PASSWORD belum diatur}"
-
-psql \
-  --set=ON_ERROR_STOP=1 \
-  --username "$POSTGRES_USER" \
-  --dbname "$POSTGRES_DB" \
-  --set=fb_user="$FLUENTBIT_DB_USER" \
-  --set=fb_password="$FLUENTBIT_DB_PASSWORD" <<'SQL'
-SELECT format(
-    'CREATE ROLE %I LOGIN PASSWORD %L',
-    :'fb_user',
-    :'fb_password'
-)
-WHERE NOT EXISTS (
-    SELECT 1 FROM pg_roles WHERE rolname = :'fb_user'
-)
-\gexec
-
-CREATE SCHEMA IF NOT EXISTS logs;
-
-CREATE TABLE IF NOT EXISTS logs.fluentbit (
-    tag  TEXT NOT NULL,
-    time TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    data JSONB NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_fluentbit_time
-    ON logs.fluentbit (time DESC);
-
-CREATE INDEX IF NOT EXISTS idx_fluentbit_tag
-    ON logs.fluentbit (tag);
-
-CREATE INDEX IF NOT EXISTS idx_fluentbit_data_gin
-    ON logs.fluentbit USING GIN (data);
-
-CREATE OR REPLACE VIEW logs.recent_logs AS
-SELECT
-    time,
-    tag,
-    replace(data ->> 'container_name', '/', '') AS container_name,
-    data ->> 'source' AS source,
-    left(data ->> 'log', 200) AS log_preview
-FROM logs.fluentbit
-ORDER BY time DESC
-LIMIT 100;
-
-SELECT format(
-    'ALTER ROLE %I IN DATABASE %I SET search_path TO logs, public',
-    :'fb_user',
-    current_database()
-)
-\gexec
-
-SELECT format('GRANT USAGE, CREATE ON SCHEMA logs TO %I', :'fb_user')
-\gexec
-
-SELECT format(
-    'GRANT SELECT, INSERT ON TABLE logs.fluentbit TO %I',
-    :'fb_user'
-)
-\gexec
-
-SELECT format('GRANT SELECT ON TABLE logs.recent_logs TO %I', :'fb_user')
-\gexec
-SQL
-```
+Simpan file `init/01-init-logging.sh` dari kumpulan kode Bab 6.
 
 Beri izin eksekusi:
 
@@ -284,44 +136,7 @@ Penjelasan:
 
 ![File fluent-bit.conf](images/bab-06/13-fluent-bit-conf.png)
 
-Simpan sebagai `fluent-bit/fluent-bit.conf`:
-
-```
-[SERVICE]
-    Flush                     1
-    Daemon                    Off
-    Log_Level                 info
-    storage.path              /var/log/flb-storage
-    storage.sync              normal
-    storage.checksum          on
-    storage.backlog.mem_limit 10M
-    HTTP_Server               On
-    HTTP_Listen               0.0.0.0
-    HTTP_Port                 2020
-
-[INPUT]
-    Name          forward
-    Listen        0.0.0.0
-    Port          24224
-    Mem_Buf_Limit 10M
-    storage.type  filesystem
-
-[OUTPUT]
-    Name                      pgsql
-    Match                     *
-    Host                      postgres-db
-    Port                      5432
-    User                      ${FLUENTBIT_DB_USER}
-    Password                  ${FLUENTBIT_DB_PASSWORD}
-    Database                  ${POSTGRES_DB}
-    Table                     fluentbit
-    storage.total_limit_size  256M
-
-[OUTPUT]
-    Name   stdout
-    Match  *
-    Format json_lines
-```
+Simpan file `fluent-bit/fluent-bit.conf` dari kumpulan kode Bab 6.
 
 | Bagian | Pengaturan | Fungsi |
 |---|---|---|
@@ -342,60 +157,7 @@ Simpan sebagai `fluent-bit/fluent-bit.conf`:
 
 ![queries/analysis.sql bagian 2](images/bab-06/15-analysis-2.png)
 
-Simpan sebagai `queries/analysis.sql`:
-
-```sql
-\pset pager off
-\timing on
-
--- 1. Jumlah event dan rentang waktu.
-SELECT
-    count(*) AS total_event,
-    min(time) AS event_pertama,
-    max(time) AS event_terakhir
-FROM logs.fluentbit;
-
--- 2. Distribusi berdasarkan tag Docker.
-SELECT
-    tag,
-    count(*) AS total
-FROM logs.fluentbit
-GROUP BY tag
-ORDER BY total DESC, tag;
-
--- 3. Metadata terstruktur dari Docker logging driver.
-SELECT
-    time,
-    tag,
-    replace(data ->> 'container_name', '/', '') AS container_name,
-    data ->> 'source' AS source,
-    left(data ->> 'log', 160) AS log_preview
-FROM logs.fluentbit
-ORDER BY time DESC
-LIMIT 15;
-
--- 4. Pencarian severity pada JSON yang masih berada di field log.
-SELECT
-    time,
-    tag,
-    data ->> 'log' AS log_message
-FROM logs.fluentbit
-WHERE data ->> 'log' ILIKE '%"severity":"ERROR"%'
-ORDER BY time DESC;
-
--- 5. Ringkasan per menit untuk mengamati laju ingest.
-SELECT
-    date_trunc('minute', time) AS minute_bucket,
-    count(*) AS total
-FROM logs.fluentbit
-GROUP BY minute_bucket
-ORDER BY minute_bucket DESC
-LIMIT 10;
-
--- Contoh retensi; tinjau dahulu sebelum menghapus data.
--- DELETE FROM logs.fluentbit
--- WHERE time < CURRENT_TIMESTAMP - INTERVAL '7 days';
-```
+Simpan query lengkap pada `queries/analysis.sql` dari kumpulan kode Bab 6.
 
 Fungsi elemen utama: `\pset pager off` mematikan pager, `\timing on` menampilkan durasi query, `data ->> 'field'` mengambil field JSONB sebagai teks, `ILIKE` mencari teks tanpa membedakan huruf besar-kecil, dan `date_trunc('minute', time)` mengelompokkan waktu per menit.
 
@@ -403,41 +165,7 @@ Fungsi elemen utama: `\pset pager off` mematikan pager, `\timing on` menampilkan
 
 ![Skrip generate-logs.sh](images/bab-06/16-generate-logs.png)
 
-Simpan sebagai `scripts/generate-logs.sh`:
-
-```bash
-#!/usr/bin/env bash
-set -Eeuo pipefail
-
-cd "$(dirname "$0")/.."
-
-if [[ ! -f .env ]]; then
-    echo "[FAIL] File .env tidak ditemukan." >&2
-    exit 1
-fi
-
-docker compose up -d postgres-db fluent-bit
-
-for attempt in {1..30}; do
-    if curl -fsS http://127.0.0.1:2020/api/v1/health >/dev/null; then
-        break
-    fi
-
-    if [[ "$attempt" -eq 30 ]]; then
-        echo "[FAIL] Endpoint kesehatan Fluent Bit belum siap." >&2
-        exit 1
-    fi
-    sleep 2
-done
-
-docker compose up -d --force-recreate \
-    generator-auth \
-    generator-api \
-    generator-worker
-
-echo "[PASS] Tiga generator telah dijalankan. Tunggu sekitar 25 detik."
-echo "[INFO] Pantau dengan: docker compose ps"
-```
+Simpan script lengkap `scripts/generate-logs.sh` dari kumpulan kode Bab 6. Perintah untuk menjalankannya dicantumkan pada langkah 13.
 
 Urutan kerja: skrip berhenti saat ada kegagalan, pindah ke direktori utama Bab 6 lewat `cd "$(dirname "$0")/.."`, memeriksa `.env`, menjalankan database dan collector, menunggu endpoint health Fluent Bit (maksimal 30 percobaan, jeda 2 detik), lalu membuat ulang ketiga generator agar masing-masing mengirim rangkaian event dari awal. `curl -fsS` menandai respons HTTP error sebagai gagal, tetapi tetap menampilkan pesan error.
 
@@ -447,75 +175,7 @@ Urutan kerja: skrip berhenti saat ada kegagalan, pindah ke direktori utama Bab 6
 
 ![Skrip test-buffering.sh bagian 2](images/bab-06/18-test-buffering-2.png)
 
-Simpan sebagai `scripts/test-buffering.sh`:
-
-```bash
-#!/usr/bin/env bash
-set -Eeuo pipefail
-
-cd "$(dirname "$0")/.."
-
-if [[ ! -f .env ]]; then
-    echo "[FAIL] File .env tidak ditemukan." >&2
-    exit 1
-fi
-
-set -a
-source .env
-set +a
-
-count_rows() {
-    docker compose exec -T postgres-db \
-        psql \
-        --username "$POSTGRES_USER" \
-        --dbname "$POSTGRES_DB" \
-        --tuples-only \
-        --no-align \
-        --command 'SELECT count(*) FROM logs.fluentbit;'
-}
-
-before="$(count_rows)"
-echo "[INFO] Jumlah awal: $before"
-
-docker compose stop postgres-db
-
-docker compose up -d --force-recreate \
-    generator-auth \
-    generator-api \
-    generator-worker
-
-echo "[INFO] PostgreSQL berhenti; generator berjalan selama 25 detik."
-sleep 25
-
-docker compose start postgres-db
-
-for attempt in {1..30}; do
-    if docker compose exec -T postgres-db \
-        pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
-        break
-    fi
-
-    if [[ "$attempt" -eq 30 ]]; then
-        echo "[FAIL] PostgreSQL tidak kembali sehat." >&2
-        exit 1
-    fi
-    sleep 2
-done
-
-for attempt in {1..60}; do
-    after="$(count_rows)"
-    if (( after > before )); then
-        echo "[PASS] Jumlah sesudah pemulihan: $after"
-        echo "[INFO] Kenaikan record: $((after - before))"
-        exit 0
-    fi
-    sleep 2
-done
-
-echo "[FAIL] Tidak ada record baru setelah PostgreSQL pulih." >&2
-echo "[INFO] Periksa: docker compose logs --tail 200 fluent-bit" >&2
-exit 1
-```
+Simpan script `scripts/test-buffering.sh` dari kumpulan kode Bab 6. Perintah generator dalam script menggunakan `--no-deps` agar Compose tidak menyalakan PostgreSQL saat generator dimulai. Pengujian dijalankan pada langkah 15.
 
 Urutan pengujian: pastikan `.env` ada, muat variabel dengan `set -a` / `source .env` / `set +a`, catat jumlah baris awal lewat `count_rows`, hentikan PostgreSQL, buat ulang generator, nyalakan kembali PostgreSQL dan periksa dengan `pg_isready`, lalu bandingkan jumlah baris secara berkala. Bila jumlah bertambah, skrip menampilkan `[PASS]`. Opsi `docker compose exec -T` menjalankan perintah tanpa terminal interaktif, sedangkan `--tuples-only` dan `--no-align` membuat hasil `count(*)` mudah dibandingkan secara numerik di Bash.
 
@@ -633,7 +293,7 @@ View dibatasi 100 record, tetapi hasilnya berisi 60 baris karena baru 60 log yan
 
 Jumlah awal 60, jumlah sesudah pemulihan 120, sehingga naik 60 record dan skrip menampilkan `[PASS]`.
 
-> **Catatan:** pada output tahap `up` di screenshot, container `postgres-db-1` muncul kembali berstatus `Healthy`. Karena `fluent-bit` memiliki `depends_on: postgres-db` dengan `service_healthy`, perintah `docker compose up -d --force-recreate generator-...` dapat menyalakan ulang PostgreSQL sebagai dependensi. Akibatnya, uji ini belum tentu membuktikan buffering saat database benar-benar mati selama 25 detik. Untuk mengisolasi gangguan, tambahkan `--no-deps` pada perintah `up` generator di dalam skrip.
+> **Catatan:** perintah pada screenshot hasil uji sebelumnya tidak memakai `--no-deps`; saat itu container `postgres-db-1` muncul kembali berstatus `Healthy`, sehingga hasil 60 menjadi 120 belum membuktikan buffering selama database benar-benar mati. Versi script pada kumpulan kode menambahkan `--no-deps` agar Compose tidak menyalakan dependensi generator. Jalankan ulang uji ini dan kumpulkan evidence baru untuk memverifikasi buffering saat PostgreSQL berhenti.
 
 ## 16. Tambahkan Grafana
 

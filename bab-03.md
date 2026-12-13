@@ -2,6 +2,10 @@
 
 Semua perintah dijalankan di Ubuntu WSL dari direktori `~/docker-lab/bab-3`.
 
+Referensi materi: [Bab 3 — Docker Network, Volume, Bind Mount, tmpfs, dan Compose](https://github.com/ferryas-pens/devsecops/blob/main/bab-03.md).
+
+File konfigurasi lengkap untuk Compose, Flask, Dockerfile, dan Nginx tersedia di [kumpulan kode Bab 3](scripts/bab-03.md). Halaman ini berfokus pada urutan praktikum dan perintah yang dijalankan.
+
 ## 1. Siapkan direktori praktikum
 
 ![Direktori app dan html](images/bab-03/01-direktori.png)
@@ -200,6 +204,8 @@ cat compose.yaml
 
 Konfigurasi mendefinisikan tiga service: Nginx (`web`), Flask (`app`), dan PostgreSQL (`db`). Nginx terhubung ke network `frontend`; database hanya terhubung ke `backend` dan tidak memublikasikan port ke host. Data PostgreSQL disimpan pada named volume `pg-data`.
 
+Isi lengkap `compose.yaml` tersedia pada kumpulan kode Bab 3.
+
 ## 17. Tambahkan dependensi Flask
 
 ![Dependensi aplikasi Flask](images/bab-03/17-requirements.png)
@@ -228,6 +234,8 @@ cat app/app.py
 
 Aplikasi menyediakan endpoint `/` untuk menguji koneksi PostgreSQL dan `/health` untuk menjalankan pemeriksaan sederhana ke database. Penanganan error rinci pada contoh ini hanya untuk lab; jangan tampilkan detail exception kepada pengguna pada aplikasi produksi.
 
+Kode aplikasi tersedia pada kumpulan kode Bab 3.
+
 ## 19. Buat Dockerfile aplikasi
 
 ![Dockerfile Flask](images/bab-03/19-dockerfile.png)
@@ -239,6 +247,8 @@ cat app/Dockerfile
 
 Dockerfile memasang dependensi, menyalin source, lalu menjalankan Gunicorn sebagai user non-root `appuser`.
 
+Isi lengkap Dockerfile tersedia pada kumpulan kode Bab 3.
+
 ## 20. Buat konfigurasi Nginx
 
 ![Konfigurasi Nginx](images/bab-03/20-nginx-conf.png)
@@ -249,6 +259,8 @@ cat nginx.conf
 ```
 
 Nginx meneruskan request dinamis ke `app:5000` melalui DNS internal Compose. Route `/static.html` menyajikan file statis dari direktori web.
+
+Isi lengkap konfigurasi Nginx tersedia pada kumpulan kode Bab 3.
 
 ## 21. Buat halaman statis
 

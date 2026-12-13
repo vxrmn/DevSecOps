@@ -2,6 +2,10 @@
 
 Praktikum dijalankan pada Windows dengan Docker Desktop dan WSL 2, dari direktori `~/docker-lab/bab-7`. Prometheus mengumpulkan metrics dari Node Exporter dan cAdvisor, lalu Grafana menampilkannya dalam dashboard.
 
+Referensi materi: [Bab 7 — Monitoring Resource dengan Prometheus, cAdvisor, Node Exporter, dan Grafana](https://github.com/ferryas-pens/devsecops/blob/main/bab-07.md).
+
+File lengkap Compose, Prometheus, rules, Grafana provisioning/dashboard, dan script tersedia di [kumpulan kode Bab 7](scripts/bab-07.md). Halaman ini berisi urutan praktikum, perintah uji, dan hasil pengamatan.
+
 ```
 Node Exporter --(metrics host)----+
                                   v
@@ -86,36 +90,15 @@ Volume `prom-data` dan `grafana-data` mempertahankan data masing-masing service.
 
 File `prometheus/prometheus.yml` mengatur interval scrape dan evaluasi rule 15 detik, timeout scrape 10 detik, serta target Prometheus, Node Exporter, dan cAdvisor. Nama service digunakan sebagai alamat karena semuanya berada pada network Compose yang sama.
 
-```yaml
-global:
-  scrape_interval: 15s
-  scrape_timeout: 10s
-  evaluation_interval: 15s
-  external_labels:
-    environment: lab
-    chapter: "7"
-
-rule_files:
-  - /etc/prometheus/rules/recording-rules.yml
-  - /etc/prometheus/rules/alert-rules.yml
-
-scrape_configs:
-  - job_name: prometheus
-    static_configs:
-      - targets: [prometheus:9090]
-  - job_name: node-exporter
-    static_configs:
-      - targets: [node-exporter:9100]
-  - job_name: cadvisor
-    static_configs:
-      - targets: [cadvisor:8080]
-```
+Gunakan isi lengkap `prometheus/prometheus.yml` dari kumpulan kode Bab 7.
 
 ## 7. Buat recording rules
 
 ![Recording rules](images/bab-07/09-recording-rules.png)
 
 `recording-rules.yml` menyimpan hasil query turunan untuk CPU host, penggunaan memori, ruang filesystem, dan penggunaan CPU serta memori container. Dashboard menggunakan nama rule tersebut agar ekspresi tidak perlu ditulis ulang pada setiap panel.
+
+File recording rules dan alert rules lengkap tersedia pada kumpulan kode Bab 7.
 
 ## 8. Buat alert rules
 
@@ -159,6 +142,8 @@ File `prometheus/tests/rules.test.yml` memberikan data simulasi ketika target No
 
 File `bab-7-overview.json` membuat panel jumlah target aktif, CPU dan memori host, serta Top 5 container berdasarkan CPU dan memori. Panel memakai PromQL dan data source Prometheus. Panel container dapat kosong jika cAdvisor pada lingkungan Docker Desktop/WSL tidak menyediakan metric atau label yang diperlukan.
 
+Gunakan file dashboard dan provisioning dari kumpulan kode Bab 7.
+
 ## 13. Buat script verifikasi stack
 
 ![Script verify-stack.sh bagian 1](images/bab-07/21-verify-stack-script-1.png)
@@ -166,6 +151,8 @@ File `bab-7-overview.json` membuat panel jumlah target aktif, CPU dan memori hos
 ![Script verify-stack.sh bagian 2](images/bab-07/22-verify-stack-script-2.png)
 
 Script menunggu endpoint Prometheus dan Grafana siap, memeriksa jumlah target, menjalankan beberapa query PromQL, lalu memeriksa konfigurasi dan rules menggunakan `promtool`.
+
+Script `verify-stack.sh` lengkap tersedia pada kumpulan kode Bab 7.
 
 ## 14. Validasi konfigurasi
 
@@ -235,7 +222,14 @@ Antarmuka lokal:
 
 ![Hasil verify-stack.sh](images/bab-07/29-verify-stack-result.png)
 
-Script melaporkan Prometheus dan Grafana siap, tetapi kemudian menghasilkan `[FAIL] Target up=1, down=0`. Artinya endpoint monitoring bisa diakses, tetapi script hanya menghitung satu target `up`, bukan tiga target yang diharapkan. Ini bukan hasil verifikasi stack penuh. Periksa halaman Targets dan status/log exporter, lalu jalankan verifikasi kembali.
+Pada eksekusi yang terekam, Prometheus dan Grafana sudah siap tetapi script menghasilkan `[FAIL] Target up=1, down=0`. Itu merupakan kegagalan verifikasi: saat itu script hanya menemukan satu target sehat, bukan tiga target yang diharapkan. Pemeriksaan manual berikutnya pada bagian 17.1 menampilkan tiga target bernilai `1`; hasil tersebut berasal dari waktu pemeriksaan yang berbeda dan tidak mengubah hasil script sebelumnya.
+
+Periksa halaman **Status → Targets** dan log exporter. Setelah memberi waktu kepada Prometheus untuk melakukan scrape, jalankan verifikasi kembali. Catat hasil baru; jangan menyatakan verifikasi penuh lulus jika script masih gagal:
+
+```bash
+sleep 30
+./scripts/verify-stack.sh
+```
 
 ![Halaman login Grafana](images/bab-07/30-grafana-login.png)
 
@@ -392,6 +386,8 @@ Integrasi ini bersifat opsional. Tujuannya menampilkan log PostgreSQL Bab 6 di G
 ![Script connect-bab6.sh bagian 3](images/bab-07/48-connect-bab6-script-3.png)
 
 Script memakai `BAB6_DIR` jika lokasi Bab 6 berbeda dari default `../bab-6`.
+
+Script integrasi lengkap tersedia pada kumpulan kode Bab 7.
 
 ### 20.2 Beri izin dan validasi sintaks
 

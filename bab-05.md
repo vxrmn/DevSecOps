@@ -2,6 +2,10 @@
 
 Praktikum dijalankan di Ubuntu WSL dari `~/docker-lab/bab-5`.
 
+Referensi materi: [Bab 5 — Database Service di Docker: PostgreSQL](https://github.com/ferryas-pens/devsecops/blob/main/bab-05.md).
+
+Compose, SQL inisialisasi, konfigurasi pgAdmin, dan script backup/restore lengkap tersedia di [kumpulan kode Bab 5](scripts/bab-05.md). Halaman ini berisi alur praktikum dan perintah verifikasinya.
+
 ## 1. Siapkan direktori
 
 ![Direktori praktikum](images/bab-05/01-direktori.png)
@@ -60,33 +64,21 @@ Aturan ini mencegah file konfigurasi rahasia dan backup ikut di-commit.
 
 Simpan SQL pada `init/01-schema.sql`. Script membuat tabel `students`, constraint unik pada `nrp`, indeks nama, serta dua data awal. Init script hanya dijalankan saat volume PostgreSQL masih kosong.
 
+Gunakan isi file SQL dari kumpulan kode Bab 5.
+
 ## 6. Konfigurasikan server pgAdmin
 
 ![Konfigurasi server pgAdmin](images/bab-05/06-pgadmin-servers.png)
 
-Simpan konfigurasi pada `pgadmin/servers.json`. Host database menggunakan `postgres-db`, nama service Compose, bukan `localhost`.
-
-```json
-{
-  "Servers": {
-    "1": {
-      "Name": "PostgreSQL Bab 5",
-      "Group": "Laboratorium DevSecOps",
-      "Host": "postgres-db",
-      "Port": 5432,
-      "MaintenanceDB": "labdb",
-      "Username": "labuser",
-      "SSLMode": "prefer"
-    }
-  }
-}
-```
+Simpan konfigurasi pada `pgadmin/servers.json` menggunakan contoh lengkap pada kumpulan kode Bab 5. Host database menggunakan `postgres-db`, nama service Compose, bukan `localhost`.
 
 ## 7. Konfigurasikan PostgreSQL dan pgAdmin
 
 ![Bagian awal compose.yaml](images/bab-05/07-compose-services.png)
 
 File `compose.yaml` mendefinisikan PostgreSQL dengan volume data, init script, healthcheck, dan port lokal `127.0.0.1:5432:5432`. pgAdmin memakai port lokal `127.0.0.1:5050:80`.
+
+Gunakan definisi Compose lengkap dari kumpulan kode Bab 5.
 
 ![Volume dan network Compose](images/bab-05/08-compose-volumes.png)
 
@@ -210,22 +202,13 @@ Ketiga record tetap tersedia karena `docker compose down` tanpa `-v` mempertahan
 
 ![Script backup](images/bab-05/24-backup-script.png)
 
-Simpan script pada `scripts/backup.sh`. Script menjalankan `pg_dump` dalam custom format, membuat file dump, lalu menghitung SHA-256.
-
-```bash
-docker compose exec -T postgres-db \
-  pg_dump --username "$POSTGRES_USER" \
-  --dbname "$POSTGRES_DB" \
-  --format custom \
-  --no-owner \
-  --no-privileges
-```
+Simpan script lengkap dari kumpulan kode Bab 5 pada `scripts/backup.sh`. Script menjalankan `pg_dump` dalam custom format, membuat file dump, lalu menghitung SHA-256. Jangan hanya menjalankan cuplikan `pg_dump` terpisah karena output-nya perlu dialihkan ke file dump.
 
 ## 14. Buat script restore test
 
 ![Script restore ke database terpisah](images/bab-05/25-restore-script.png)
 
-Simpan script pada `scripts/restore-test.sh`. Script memeriksa checksum, membuat ulang database `labdb_restore_test`, lalu memulihkan dump ke database tersebut - bukan ke database sumber.
+Simpan script lengkap dari kumpulan kode Bab 5 pada `scripts/restore-test.sh`. Script memeriksa checksum, membuat ulang database `labdb_restore_test`, lalu memulihkan dump ke database tersebut - bukan ke database sumber.
 
 ## 15. Jadikan script dapat dijalankan
 

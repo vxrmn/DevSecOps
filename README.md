@@ -1,6 +1,6 @@
 # DevSecOps
 
-Dokumentasi pembelajaran dan praktikum DevSecOps. Materi, langkah kerja, hasil, dan bukti praktikum akan diperbarui seiring proses belajar.
+Dokumentasi pembelajaran dan praktikum DevSecOps. Materi dan langkah kerja disusun per bab, dengan hasil dan bukti praktikum pada halaman terkait.
 
 ## Materi
 
@@ -10,6 +10,8 @@ Dokumentasi pembelajaran dan praktikum DevSecOps. Materi, langkah kerja, hasil, 
 - [Bab 4 - Reverse Proxy dan TLS](bab-04.md)
 - [Bab 5 - PostgreSQL dan Backup](bab-05.md)
 - [Bab 6 - Centralized Logging](bab-06.md)
+- [Bab 7 - Monitoring Resource](bab-07.md)
+- [Bab 8 - Docker Security](bab-08.md)
 
 ## Lingkungan Praktikum
 

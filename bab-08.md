@@ -2,7 +2,11 @@
 
 Praktikum dijalankan pada Windows dengan Docker Desktop dan WSL 2, dari direktori `~/docker-lab/bab-8`. Lab membangun aplikasi Flask sebagai image Docker non-root, mengelola secret sebagai file runtime, mengeraskan konfigurasi container, memindai image dengan Trivy, dan menyiapkan private registry.
 
-> Nilai credential yang terlihat pada screenshot hanya untuk lab. Jangan gunakan ulang di lingkungan nyata. File `.env`, secret aktif, private key, dan hash autentikasi registry tidak boleh dibagikan atau dimasukkan ke Git.
+Referensi materi: [Bab 8 — Docker Security: Hardening, Secrets, Trivy, dan Private Registry](https://github.com/ferryas-pens/devsecops/blob/main/bab-08.md).
+
+File lengkap aplikasi, Dockerfile, Compose, dan script registry/Trivy tersedia di [kumpulan kode Bab 8](scripts/bab-08.md). Halaman ini berfokus pada urutan praktikum, perintah yang dijalankan, dan hasilnya.
+
+> Gunakan credential acak untuk lab. Jangan gunakan ulang nilai dari screenshot atau contoh di bawah pada lingkungan nyata. File `.env`, secret aktif, private key, dan hash autentikasi registry tidak boleh dibagikan atau dimasukkan ke Git.
 
 ## 1. Siapkan direktori
 
@@ -28,10 +32,10 @@ Buat `.env.example`:
 APP_IMAGE=pens-web:1.0
 REGISTRY_HOST=localhost:5000
 REGISTRY_USER=labpublisher
-REGISTRY_PASSWORD=registrypass123
+REGISTRY_PASSWORD=ganti-dengan-password-acak
 ```
 
-Nilai di atas adalah credential sintetis untuk latihan lokal. Jangan menggunakannya pada sistem nyata.
+Ganti placeholder dengan password acak khusus lab sebelum menjalankan praktikum. Jangan menyimpan credential nyata pada template atau screenshot.
 
 ## 3. Buat konfigurasi lokal `.env`
 
@@ -104,45 +108,7 @@ Versi dependency dipin agar hasil build lebih konsisten. Perbarui versi melalui 
 
 ![File app/app.py](images/bab-08/07-app.png)
 
-Buat `app/app.py`:
-
-```python
-import os
-from pathlib import Path
-
-from flask import Flask, jsonify
-
-
-app = Flask(__name__)
-SECRET_PATH = Path("/run/secrets/app_secret")
-MIN_SECRET_BYTES = 32
-
-
-def secret_ready() -> bool:
-    """Secret siap bila dapat dibaca UID aplikasi dan cukup panjang."""
-    try:
-        return len(SECRET_PATH.read_bytes().strip()) >= MIN_SECRET_BYTES
-    except OSError:
-        return False
-
-
-@app.get("/")
-def index():
-    return jsonify(
-        service="pens-web",
-        status="running",
-        uid=os.getuid(),
-        gid=os.getgid(),
-        secret_ready=secret_ready(),
-    )
-
-
-@app.get("/health")
-def health():
-    if not secret_ready():
-        return jsonify(status="degraded", reason="secret_unavailable"), 503
-    return jsonify(status="ok"), 200
-```
+Buat `app/app.py` menggunakan file lengkap pada kumpulan kode Bab 8.
 
 Aplikasi memeriksa bahwa secret tersedia dan dapat dibaca, tetapi tidak pernah menampilkan nilainya. Endpoint `/` membantu memverifikasi UID/GID proses dan status secret. Endpoint `/health` mengembalikan HTTP `503` jika secret tidak siap.
 
@@ -150,57 +116,9 @@ Aplikasi memeriksa bahwa secret tersedia dan dapat dibaca, tetapi tidak pernah m
 
 ![File app/Dockerfile](images/bab-08/08-dockerfile.png)
 
-Buat `app/Dockerfile`:
+Gunakan `app/Dockerfile` dari kumpulan kode Bab 8. Dockerfile tersebut memakai multi-stage build dan menjalankan proses sebagai UID/GID non-root `10001`.
 
-```dockerfile
-# syntax=docker/dockerfile:1
-
-FROM python:3.11.18-slim AS builder
-
-ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \\
-    PIP_NO_CACHE_DIR=1
-
-WORKDIR /build
-
-COPY app/requirements.txt ./requirements.txt
-
-RUN python -m venv /opt/venv \\
-    && /opt/venv/bin/pip install --no-cache-dir --requirement requirements.txt
-
-
-FROM python:3.11.18-slim AS runtime
-
-ARG APP_UID=10001
-ARG APP_GID=10001
-
-ENV PATH="/opt/venv/bin:${PATH}" \\
-    PYTHONDONTWRITEBYTECODE=1 \\
-    PYTHONUNBUFFERED=1
-
-RUN groupadd --gid "${APP_GID}" appgroup \\
-    && useradd \\
-        --uid "${APP_UID}" \\
-        --gid "${APP_GID}" \\
-        --no-create-home \\
-        --shell /usr/sbin/nologin \\
-        appuser
-
-WORKDIR /app
-
-COPY --from=builder /opt/venv /opt/venv
-COPY --chown=10001:10001 app/app.py ./app.py
-
-USER 10001:10001
-
-EXPOSE 8080
-
-HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \\
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
-
-CMD ["gunicorn", "--bind=0.0.0.0:8080", "--workers=2", "--threads=2", "--worker-tmp-dir=/tmp", "--access-logfile=-", "--error-logfile=-", "app:app"]
-```
-
-Dockerfile menggunakan multi-stage build dan menjalankan proses sebagai UID/GID `10001`, bukan root. Dependency dipasang pada virtual environment di tahap builder, lalu virtual environment disalin ke image runtime.
+Dependency dipasang pada virtual environment di tahap builder, lalu virtual environment disalin ke image runtime.
 
 ## 9. Buat contoh format secret
 
@@ -218,7 +136,7 @@ File tersebut hanya contoh format, bukan secret aktif. Pada langkah berikutnya b
 
 ![Konfigurasi Docker Compose](images/bab-08/10-compose.png)
 
-Buat `compose.yaml` sesuai konfigurasi pada gambar. File ini mendefinisikan aplikasi non-root dengan root filesystem read-only, batas resource, secret file, registry TLS dan autentikasi, serta Trivy pada profile `tools`.
+Buat `compose.yaml` dari kumpulan kode Bab 8. File ini mendefinisikan aplikasi non-root dengan root filesystem read-only, batas resource, secret file, registry TLS dan autentikasi, serta Trivy pada profile `tools`.
 
 Pastikan `build.context` adalah direktori Bab 8 (`.`), sesuai Dockerfile yang menyalin berkas dari `app/`. Network `app-net` dan `registry-net` tidak memakai `internal: true`; port yang dipublikasikan dibatasi ke `127.0.0.1`.
 
@@ -226,25 +144,25 @@ Pastikan `build.context` adalah direktori Bab 8 (`.`), sesuai Dockerfile yang me
 
 ![Script generate-registry-assets.sh](images/bab-08/11-generate-registry-assets.png)
 
-Buat `scripts/generate-registry-assets.sh` mengikuti kode yang tampak pada gambar. Script menghasilkan sertifikat self-signed dengan SAN `localhost` dan file autentikasi bcrypt `htpasswd`. Script menolak menimpa aset yang sudah ada agar rotasi dilakukan secara sadar.
+Buat `scripts/generate-registry-assets.sh` dari kumpulan kode Bab 8. Script menghasilkan sertifikat self-signed dengan SAN `localhost` dan file autentikasi bcrypt `htpasswd`. Script menolak menimpa aset yang sudah ada agar rotasi dilakukan secara sadar.
 
 ## 12. Buat script scan Trivy
 
 ![Script scan-image.sh](images/bab-08/12-scan-image.png)
 
-Buat `scripts/scan-image.sh` untuk menyimpan image sebagai arsip, mencatat image ID, lalu menjalankan Trivy untuk vulnerability, misconfiguration, secret scan, dan SBOM CycloneDX. Gate memblokir promosi image bila ditemukan vulnerability HIGH/CRITICAL yang dapat diperbaiki.
+Buat `scripts/scan-image.sh` dari kumpulan kode Bab 8. Script menyimpan image sebagai arsip, mencatat image ID, lalu menjalankan Trivy untuk vulnerability, misconfiguration, secret scan, dan SBOM CycloneDX. Gate memblokir promosi image bila ditemukan vulnerability HIGH/CRITICAL yang dapat diperbaiki.
 
 ## 13. Buat script push registry
 
 ![Script push-registry.sh](images/bab-08/13-push-registry.png)
 
-Buat `scripts/push-registry.sh` mengikuti kode yang tampak pada gambar. Script hanya melakukan push setelah security gate lulus dan memastikan image ID belum berubah sejak dipindai. Setelah push, image di-pull kembali dan identitas, katalog, tag, serta digest diverifikasi.
+Buat `scripts/push-registry.sh` dari kumpulan kode Bab 8. Script hanya melakukan push setelah security gate lulus dan memastikan image ID belum berubah sejak dipindai. Setelah push, image di-pull kembali dan identitas, katalog, tag, serta digest diverifikasi.
 
 ## 14. Buat script verifikasi hardening
 
 ![Script verify-hardening.sh](images/bab-08/14-verify-hardening.png)
 
-Buat `scripts/verify-hardening.sh` mengikuti kode yang tampak pada gambar. Script menguji UID proses, rootfs read-only, tmpfs `/tmp`, capabilities, `no-new-privileges`, seccomp, akses secret, Docker socket, resource limit, health endpoint, autentikasi registry, dan validasi sertifikat.
+Buat `scripts/verify-hardening.sh` dari kumpulan kode Bab 8. Script menguji UID proses, rootfs read-only, tmpfs `/tmp`, capabilities, `no-new-privileges`, seccomp, akses secret, Docker socket, resource limit, health endpoint, autentikasi registry, dan validasi sertifikat.
 
 ## 15. Validasi sintaks dan konfigurasi
 
@@ -365,7 +283,7 @@ Jalankan setelah gate lulus:
 ./scripts/push-registry.sh
 ```
 
-Script memverifikasi autentikasi, image ID, push/pull, katalog, tag, dan digest. Validasi TLS dilakukan menggunakan klien dengan CA lab; push ke `localhost` saja bukan bukti bahwa Docker Engine memvalidasi sertifikat.
+Script memverifikasi autentikasi, image ID, push/pull, katalog, tag, dan digest. `curl --cacert` hanya membuat `curl` mempercayai sertifikat; hal itu tidak otomatis membuat Docker Engine mempercayainya. Sebelum `docker login` dan `docker push`, pasang sertifikat registry sebagai CA tepercaya bagi Docker Engine. Pada Docker Engine Linux, lokasi untuk registry ini adalah `/etc/docker/certs.d/localhost:5000/ca.crt`. Pada Docker Desktop dengan Linux containers, gunakan trust store host atau `~/.docker/certs.d/localhost:5000/ca.crt`; jangan mengubah file langsung di VM internal Docker Desktop. Mulai ulang Docker Engine/Desktop setelah mengubah trust, lalu verifikasi TLS. Lihat [dokumentasi Docker tentang sertifikat registry](https://docs.docker.com/engine/security/certificates/).
 
 ## 24. Pastikan secret tidak tertanam di image
 

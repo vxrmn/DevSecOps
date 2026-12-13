@@ -2,6 +2,10 @@
 
 Praktikum menggunakan Nginx sebagai reverse proxy untuk Apache dan Flask. Perintah dijalankan di Ubuntu WSL.
 
+Referensi materi: [Bab 4 — Web Service Container: Apache, Nginx, Reverse Proxy, dan TLS](https://github.com/ferryas-pens/devsecops/blob/main/bab-04.md).
+
+File lengkap Compose, konfigurasi Nginx, aplikasi Flask, dan Dockerfile tersedia di [kumpulan kode Bab 4](scripts/bab-04.md). Halaman ini berisi urutan praktikum serta perintah untuk menjalankan dan menguji stack.
+
 ## 1. Siapkan direktori kerja
 
 ![Direktori Bab 4](images/bab-04/01-direktori.png)
@@ -54,52 +58,7 @@ Isi file mengatur tiga service: `proxy`, `apache-web`, dan `flask-app`. Hanya Ng
 
 ![Konfigurasi reverse proxy Nginx](images/bab-04/05-nginx-config.png)
 
-Buat `nginx/conf/default.conf`. Konfigurasi mengalihkan HTTP ke HTTPS, meneruskan halaman utama ke Apache, dan meneruskan `/api/` ke Flask.
-
-```nginx
-upstream apache_backend {
-    server apache-web:80;
-}
-
-upstream flask_backend {
-    server flask-app:5000;
-}
-
-server {
-    listen 80;
-    server_name localhost;
-    return 301 https://$host:8443$request_uri;
-}
-
-server {
-    listen 443 ssl;
-    server_name localhost;
-
-    ssl_certificate     /etc/nginx/certs/lab.crt;
-    ssl_certificate_key /etc/nginx/certs/lab.key;
-    ssl_protocols TLSv1.2 TLSv1.3;
-
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Referrer-Policy "no-referrer" always;
-
-    location / {
-        proxy_pass http://apache_backend;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location /api/ {
-        proxy_pass http://flask_backend/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
+Buat `nginx/conf/default.conf` menggunakan konfigurasi lengkap pada [kumpulan kode Bab 4](scripts/bab-04.md). Nginx mengalihkan HTTP ke HTTPS, meneruskan halaman utama ke Apache, dan meneruskan `/api/` ke Flask.
 
 ## 6. Buat halaman Apache
 
@@ -124,11 +83,15 @@ gunicorn==23.0.0
 
 Buat `app/app.py`. Aplikasi menyediakan endpoint `/` untuk mengembalikan informasi API dan `/health` untuk healthcheck.
 
+Kode lengkap aplikasi Flask tersedia pada kumpulan kode Bab 4.
+
 ## 9. Buat Dockerfile Flask
 
 ![Dockerfile Flask](images/bab-04/09-dockerfile.png)
 
 Buat `app/Dockerfile`. Image memasang dependensi lalu menjalankan Gunicorn sebagai user non-root `appuser`.
+
+Isi lengkap Dockerfile tersedia pada kumpulan kode Bab 4.
 
 ## 10. Validasi konfigurasi Compose
 
